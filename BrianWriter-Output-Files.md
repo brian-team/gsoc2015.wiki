@@ -184,3 +184,126 @@ Output for the Fitzugh Nagumo Model (https://github.com/NeuroML/NeuroML2/blob/ma
         file_of1.write(line+'\n')
     file_of1.close()
     show()
+
+New output script of IaF (with refractoriness):
+
+    from brian2 import *
+
+    from math import *
+    import sys
+
+
+    if len(sys.argv) > 1 and sys.argv[1] == '-nogui':
+        show_gui = False
+    else:
+        show_gui = True
+
+    # Adding simulation Component(id=sim1 type=Simulation) of network: net1 (Type: network)
+    #    Population iafTauPop contains components of: Component(id=iafTau type=iafTauCell) 
+
+    leakReversal = -0.05 * volt 
+    tau = 0.03 * second 
+    thresh = -0.055 * volt 
+    reset = -0.07 * volt 
+
+    iafTau_eqs=Equations('''
+        dv/dt = ((leakReversal - v) / tau) :  volt
+    ''')
+
+    iafTauPop = NeuronGroup(1, model=iafTau_eqs, threshold = 'v > thresh', reset = 'v = reset')
+    iafTauPop.v = reset
+    #    Population iafTauRefPop contains components of: Component(id=iafTauRef type=iafTauRefCell) 
+
+    refract = 0.005 * second 
+    leakReversal = -0.05 * volt 
+    tau = 0.03 * second 
+    thresh = -0.055 * volt 
+    reset = -0.07 * volt 
+
+    iafTauRef_eqs=Equations('''
+        dv/dt = (leakReversal - v) / tau :  volt (unless refractory)
+    ''')
+
+    iafTauRefPop = NeuronGroup(1, model=iafTauRef_eqs, refractory = 't > lastSpikeTime + refract', reset = 'v = reset', threshold = 'v > thresh')
+    iafTauRefPop.v = reset
+    #    Population iafRefPop contains components of: Component(id=iafRef type=iafRefCell) 
+
+    refract = 0.005 * second 
+    leakConductance = 2.0E-10 * siemens 
+    leakReversal = -0.053 * volt 
+    thresh = -0.055 * volt 
+    reset = -0.07 * volt 
+    C = 3.2E-12 * farad 
+
+    iafRef_eqs=Equations('''
+        dv/dt = iMemb / C :  volt (unless refractory)
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+    ''')
+
+    iafRefPop = NeuronGroup(1, model=iafRef_eqs, refractory = 't > lastSpikeTime + refract', reset = 'v = reset', threshold = 'v > thresh')
+    iafRefPop.v = reset
+    #    Population iafPop contains components of: Component(id=iaf type=iafCell) 
+
+    leakConductance = 2.0E-10 * siemens 
+    leakReversal = -0.053 * volt 
+    thresh = -0.055 * volt 
+    reset = -0.07 * volt 
+    C = 3.2E-12 * farad 
+
+    iaf_eqs=Equations('''
+        dv/dt = (iMemb / C) :  volt
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+    ''')
+
+    iafPop = NeuronGroup(1, model=iaf_eqs, threshold = 'v > thresh', reset = 'v = reset')
+    iafPop.v = reset
+
+    if show_gui:
+
+        # Display: Component(id=d0 type=Display)
+        trace_d0__iafTauCell = StateMonitor(iafTauPop,'v',record=[0]) # iafTauCell (Type: Line:  scale=0.001 (dimensionless) timeScale=0.001 (dimensionless))
+        trace_d0__iafTauRefCell = StateMonitor(iafTauRefPop,'v',record=[0]) # iafTauRefCell (Type: Line:  scale=0.001 (dimensionless) timeScale=0.001 (dimensionless))
+        trace_d0__iafCell = StateMonitor(iafPop,'v',record=[0]) # iafCell (Type: Line:  scale=0.001 (dimensionless) timeScale=0.001 (dimensionless))
+        trace_d0__iafRefCell = StateMonitor(iafRefPop,'v',record=[0]) # iafRefCell (Type: Line:  scale=0.001 (dimensionless) timeScale=0.001 (dimensionless))
+
+    # Saving to file: results/iaf_v.dat, reference: of0
+    record_of0__iafTauPop0 = StateMonitor(iafTauPop,'v',record=[0]) # iafTauPop0 (Type: OutputColumn)
+    record_of0__iafTauRefPop0 = StateMonitor(iafTauRefPop,'v',record=[0]) # iafTauRefPop0 (Type: OutputColumn)
+    record_of0__iafPop0 = StateMonitor(iafPop,'v',record=[0]) # iafPop0 (Type: OutputColumn)
+    record_of0__iafRefPop0 = StateMonitor(iafRefPop,'v',record=[0]) # iafRefPop0 (Type: OutputColumn)
+
+    defaultclock.dt = 0.01*msecond
+    run(300*msecond)
+
+    # Saving to file: results/iaf_v.dat, reference: of0
+    all_of0 = np.array( [ record_of0__iafTauPop0.t, record_of0__iafTauPop0.v[0] , record_of0__iafTauRefPop0.v[0] , record_of0__iafPop0.v[0] , record_of0__iafRefPop0.v[0]  ] )
+    all_of0 = all_of0.transpose()
+    file_of0 = open("results/iaf_v.dat", 'w')
+    for l in all_of0:
+        line = ''
+        for c in l: 
+            line = line + (' %f'%c if len(line)>0 else '%f'%c)
+        file_of0.write(line+'\n')
+    file_of0.close()
+
+    if show_gui:
+
+        import matplotlib.pyplot as plt
+
+        # Display: Component(id=d0 type=Display)
+        display_d0 = plt.figure("Ex0: Simple Integrate and Fire cells in LEMS")
+        plot_iafTauCell = display_d0.add_subplot(111, autoscale_on=True)
+        plot_iafTauCell.plot(trace_d0__iafTauCell.t/second,trace_d0__iafTauCell.v[0], color="#FF0000", label="iafTauCell")
+        plot_iafTauCell.legend()
+        plot_iafTauRefCell = display_d0.add_subplot(111, autoscale_on=True)
+        plot_iafTauRefCell.plot(trace_d0__iafTauRefCell.t/second,trace_d0__iafTauRefCell.v[0], color="#D7DF01", label="iafTauRefCell")
+        plot_iafTauRefCell.legend()
+        plot_iafCell = display_d0.add_subplot(111, autoscale_on=True)
+        plot_iafCell.plot(trace_d0__iafCell.t/second,trace_d0__iafCell.v[0], color="#01DF3A", label="iafCell")
+        plot_iafCell.legend()
+        plot_iafRefCell = display_d0.add_subplot(111, autoscale_on=True)
+        plot_iafRefCell.plot(trace_d0__iafRefCell.t/second,trace_d0__iafRefCell.v[0], color="#0174DF", label="iafRefCell")
+        plot_iafRefCell.legend()
+        plt.show()
