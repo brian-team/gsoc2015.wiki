@@ -307,3 +307,56 @@ New output script of IaF (with refractoriness):
         plot_iafRefCell.plot(trace_d0__iafRefCell.t/second,trace_d0__iafRefCell.v[0], color="#0174DF", label="iafRefCell")
         plot_iafRefCell.legend()
         plt.show()
+
+Modified output with namespace, and refractoriness :
+
+    from brian2 import *
+
+    from math import *
+    import sys
+
+
+    if len(sys.argv) > 1 and sys.argv[1] == '-nogui':
+        show_gui = False
+    else:
+        show_gui = True
+
+    # Adding simulation Component(id=sim1 type=Simulation) of network: net1 (Type: network)
+    #    Population iafTauPop contains components of: Component(id=iafTau type=iafTauCell) 
+    iafTau_eqs=Equations('''
+        dv/dt = ((leakReversal - v) / tau) :  volt
+    ''')
+
+    iafTauPop = NeuronGroup(1, model=iafTau_eqs, threshold = 'v > thresh', reset = 'v = reset', namespace={'leakReversal' : -0.05 * volt, 'tau' : 0.03 * second, 'thresh' : -0.055 * volt, 'reset' : -0.07 * volt})
+    iafTauPop.v = reset
+    #    Population iafTauRefPop contains components of: Component(id=iafTauRef type=iafTauRefCell) 
+    iafTauRef_eqs=Equations('''
+        dv/dt = (leakReversal - v) / tau :  volt (unless refractory)
+    ''')
+
+    iafTauRefPop = NeuronGroup(1, model=iafTauRef_eqs, threshold = 'v > thresh', reset = '''
+    lastSpikeTime = t
+    v = reset
+    ''', refractory = 'not(t > lastSpikeTime + refract)', namespace={'refract' : 0.005 * second, 'leakReversal' : -0.05 * volt, 'tau' : 0.03 * second, 'thresh' : -0.055 * volt, 'reset' : -0.07 * volt})
+    iafTauRefPop.v = reset
+    #    Population iafRefPop contains components of: Component(id=iafRef type=iafRefCell) 
+    iafRef_eqs=Equations('''
+        dv/dt = iMemb / C :  volt (unless refractory)
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+    ''')
+
+    iafRefPop = NeuronGroup(1, model=iafRef_eqs, threshold = 'v > thresh', reset = '''
+    lastSpikeTime = t
+    v = reset
+    ''', refractory = 'not(t > lastSpikeTime + refract)', namespace={'refract' : 0.005 * second, 'leakConductance' : 2.0E-10 * siemens, 'leakReversal' : -0.053 * volt, 'thresh' : -0.055 * volt, 'reset' : -0.07 * volt, 'C' : 3.2E-12 * farad})
+    iafRefPop.v = reset
+    #    Population iafPop contains components of: Component(id=iaf type=iafCell) 
+    iaf_eqs=Equations('''
+        dv/dt = (iMemb / C) :  volt
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+    ''')
+
+    iafPop = NeuronGroup(1, model=iaf_eqs, threshold = 'v > thresh', reset = 'v = reset', namespace={'leakConductance' : 2.0E-10 * siemens, 'leakReversal' : -0.053 * volt, 'thresh' : -0.055 * volt, 'reset' : -0.07 * volt, 'C' : 3.2E-12 * farad})
+    iafPop.v = reset
