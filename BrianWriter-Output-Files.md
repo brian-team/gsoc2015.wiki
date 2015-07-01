@@ -361,7 +361,7 @@ Modified output with namespace, and refractoriness :
     iafPop = NeuronGroup(1, model=iaf_eqs, threshold = 'v > thresh', reset = 'v = reset', namespace={'leakConductance' : 2.0E-10 * siemens, 'leakReversal' : -0.053 * volt, 'thresh' : -0.055 * volt, 'reset' : -0.07 * volt, 'C' : 3.2E-12 * farad})
     iafPop.v = reset
 
-Output script after the following changes : https://github.com/brian-team/org.neuroml.export/commit/bd55f4d32c0cc5aa40cf69d38ae09ea11e17c79d
+Output script after the following changes : https://github.com/brian-team/org.neuroml.export/commit/bd55f4d32c0cc5aa40cf69d38ae09ea11e17c79d, https://github.com/brian-team/org.neuroml.export/commit/dccfe08bf9681e0f2f13fc9b4743bd0b121fe338
 
     '''
     Brian simulator compliant Python export for:
@@ -401,7 +401,7 @@ Output script after the following changes : https://github.com/brian-team/org.ne
     'reset' : -0.07 * volt}
 
     iafTau_eqs=Equations('''
-        diafTau_v/dt = ((leakReversal - v) / tau) :  volt
+        dv/dt = ((leakReversal - v) / tau) :  volt
     ''')
 
     iafTau_threshold = 'v > thresh'
@@ -420,7 +420,7 @@ Output script after the following changes : https://github.com/brian-team/org.ne
     'reset' : -0.07 * volt}
 
     iafTauRef_eqs=Equations('''
-        diafTauRef_v/dt = (leakReversal - v) / tau :  volt (unless refractory)
+        dv/dt = (leakReversal - v) / tau :  volt (unless refractory)
     ''')
 
     iafTauRef_threshold = 'v > thresh'
@@ -445,9 +445,9 @@ Output script after the following changes : https://github.com/brian-team/org.ne
     'C' : 3.2E-12 * farad}
 
     iafRef_eqs=Equations('''
-        diafRef_v/dt = iMemb / C :  volt (unless refractory)
-        iafRef_iSyn = 0 *  amp :  amp
-        iafRef_iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+        dv/dt = iMemb / C :  volt (unless refractory)
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
     ''')
 
     iafRef_threshold = 'v > thresh'
@@ -471,9 +471,9 @@ Output script after the following changes : https://github.com/brian-team/org.ne
     'C' : 3.2E-12 * farad}
 
     iaf_eqs=Equations('''
-        diaf_v/dt = (iMemb / C) :  volt
-        iaf_iSyn = 0 *  amp :  amp
-        iaf_iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
+        dv/dt = (iMemb / C) :  volt
+        iSyn = 0 *  amp :  amp
+        iMemb = ((leakConductance * (leakReversal - v)) + iSyn) :  amp
     ''')
 
     iaf_threshold = 'v > thresh'
