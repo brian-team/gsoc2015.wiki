@@ -4,7 +4,9 @@
 
 3. If there is no refractory condition, there are no regimes created. 
 Differential Equations -> TimeDerivative in Dynamics
+
 Threshold -> OnCondition in Dynamics
+
 Reset -> StateAssignment inside OnCondition in dynamics 
 
 4. All the variables used in time derivatives or in State Assignments are translated as state variables 
